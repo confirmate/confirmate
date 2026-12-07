@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: Evaluation API
     description: Manages the evaluation of Confirmate's assessment results
-    version: core/v0.3.0-60-gdcf4547f
+    version: core/v0.3.0-61-g641d4af5
 paths:
     /v1/evaluation/evaluate:
         get:
