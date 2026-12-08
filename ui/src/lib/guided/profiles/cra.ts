@@ -7,6 +7,7 @@ import type { FrameworkProfile } from '../profile';
 export const craProfile: FrameworkProfile = {
 	id: 'cra',
 	name: 'Cyber Resilience Act',
+	catalogId: 'CRA_Catalog',
 	targetType: 'TARGET_TYPE_PRODUCT',
 	typeLabel: 'Product',
 	pitch: {
@@ -32,11 +33,11 @@ export const craProfile: FrameworkProfile = {
 		},
 		{
 			id: 'risk',
-			type: 'questionnaire',
+			type: 'risk',
 			label: 'Risk assessment',
 			title: 'Assess the risks of the product',
 			intro:
-				'The CRA asks for a cybersecurity risk assessment. It also decides which of the product requirements apply to you. Most of them always do.'
+				'The CRA asks for a cybersecurity risk assessment, and it decides which requirements apply to your product. Say what the product protects and where it runs. The requirements that depend on the risk follow from that.'
 		},
 		{
 			id: 'scope',
@@ -74,7 +75,34 @@ export const craProfile: FrameworkProfile = {
 				'Firmware or embedded software',
 				'Online service with a client'
 			],
-			defaultValue: 'Software application'
+			defaultValue: 'Software application',
+			// What the kind of product says about the conditions of the requirements. These are suggestions for the risk step.
+			conditionDefaults: {
+				'Software application': {
+					'The product has debug, service or manufacturing interfaces': 'no'
+				},
+				'Library or component': {
+					'Automatic security updates are appropriate for the product': 'no',
+					'Users or administrators authenticate with passwords': 'no',
+					'The product has debug, service or manufacturing interfaces': 'no',
+					'The product uses cryptography': 'unknown',
+					'The product holds cryptographic keys or secrets': 'unknown',
+					'The product processes personal or other user data': 'unknown',
+					'The product connects to other devices or networks': 'no',
+					'The product has user accounts': 'no',
+					'The product records security relevant activity': 'no',
+					'The product stores user data or settings': 'no',
+					'Data can be transferred to other products or systems': 'no'
+				},
+				'Firmware or embedded software': {
+					'The product has user accounts': 'unknown',
+					'The product processes personal or other user data': 'unknown'
+				},
+				'Online service with a client': {
+					'The product has debug, service or manufacturing interfaces': 'no',
+					'Separating security updates from functionality updates is technically feasible': 'unknown'
+				}
+			}
 		},
 		{
 			id: 'support',
@@ -87,6 +115,7 @@ export const craProfile: FrameworkProfile = {
 	choices: [
 		{
 			id: 'none',
+			attributes: { classification: 'CLASSIFICATION_DEFAULT' },
 			label: 'A general-purpose product',
 			hint: 'Nothing on the list matches',
 			result: {
@@ -97,6 +126,7 @@ export const craProfile: FrameworkProfile = {
 		},
 		{
 			id: 'password-manager',
+			attributes: { classification: 'CLASSIFICATION_IMPORTANT_I' },
 			label: 'Password manager',
 			hint: 'Stores or generates credentials for users',
 			result: {
@@ -107,6 +137,7 @@ export const craProfile: FrameworkProfile = {
 		},
 		{
 			id: 'vpn',
+			attributes: { classification: 'CLASSIFICATION_IMPORTANT_I' },
 			label: 'VPN or network management software',
 			hint: 'Creates tunnels or manages network devices',
 			result: {
@@ -117,6 +148,7 @@ export const craProfile: FrameworkProfile = {
 		},
 		{
 			id: 'hypervisor',
+			attributes: { classification: 'CLASSIFICATION_IMPORTANT_II' },
 			label: 'Hypervisor or container runtime',
 			hint: 'Isolates and runs other software',
 			result: {
@@ -126,45 +158,59 @@ export const craProfile: FrameworkProfile = {
 			}
 		}
 	],
-	questionnaire: {
-		heading: 'Product requirements, Annex I, part I',
-		questions: [
-			{ id: 'data', text: 'Does the product process or store data of users, or data about them?', help: 'Credentials, personal data, usage data', defaultAnswer: 'yes' },
-			{ id: 'net', text: 'Does it have a network interface or any other external interface?', help: 'Network, USB, serial, bluetooth, an API', defaultAnswer: 'yes' },
-			{ id: 'acc', text: 'Does it have user accounts or a login?', help: 'Any form of authentication', defaultAnswer: 'yes' },
-			{ id: 'upd', text: 'Can it be updated after it has been delivered?', help: 'Remotely or locally', defaultAnswer: 'yes' },
-			{ id: 'dbg', text: 'Is there a debug, service or manufacturing interface?', help: 'Typical for firmware and devices', defaultAnswer: 'no' }
-		],
-		requirements: [
-			{ id: 'a', title: 'No known exploitable vulnerabilities' },
-			{ id: 'b', title: 'Secure by default' },
-			{ id: 'c', title: 'Security updates' },
-			{ id: 'd', title: 'Protection from unauthorised access' },
-			{ id: 'e', title: 'Confidentiality of data' },
-			{ id: 'f', title: 'Integrity' },
-			{ id: 'g', title: 'Data minimisation' },
-			{ id: 'h', title: 'Availability' },
-			{ id: 'i', title: 'Impact on other services' },
-			{ id: 'j', title: 'Limited attack surface' },
-			{ id: 'k', title: 'Exploitation mitigation' },
-			{ id: 'l', title: 'Logging and monitoring' },
-			{ id: 'm', title: 'Removal and transfer of data' }
-		],
-		effects: [
-			{ when: { data: 'no' }, out: ['e', 'g', 'm'], reason: 'No user data is processed.' },
-			{ when: { net: 'no' }, out: ['h', 'i'], reason: 'No network or external interface.' },
-			{ when: { acc: 'no', net: 'no' }, out: ['d'], reason: 'No accounts and no external interface.' }
-		],
-		notes: [
+	risk: {
+		heading: 'Requirements of the CRA',
+		assetSuggestions: ['User credentials', 'User data', 'Firmware or program code', 'Configuration', 'Keys and secrets'],
+		presets: [
 			{
-				when: { upd: 'no' },
-				tone: 'warn',
-				text: 'A product that cannot be updated can rarely meet the requirements on security updates and on vulnerability handling. Think about how you will deliver fixes.'
+				id: 'connected',
+				label: 'A connected app or service',
+				hint: 'Used by consumers or customers over the internet',
+				profile: {
+					assets: [
+						{ name: 'Account credentials', confidentiality: 4, integrity: 4, availability: 2 },
+						{ name: 'User content', confidentiality: 3, integrity: 3, availability: 3 }
+					],
+					physicalAccess: 'SUPERVISED',
+					connectivity: 'INTERNET',
+					operatorSkill: 'GENERAL'
+				}
 			},
 			{
-				when: { dbg: 'yes' },
-				tone: 'brand',
-				text: 'Requirements for protecting debug and service interfaces will be added to your scope.'
+				id: 'desktop',
+				label: 'A desktop or command-line tool',
+				hint: 'Runs on the computer of the user, mostly offline',
+				profile: {
+					assets: [{ name: 'User data', confidentiality: 3, integrity: 2, availability: 1 }],
+					physicalAccess: 'CONTROLLED',
+					connectivity: 'LOCAL',
+					operatorSkill: 'GENERAL'
+				}
+			},
+			{
+				id: 'business',
+				label: 'Business software in a company network',
+				hint: 'Operated by administrators in a private network',
+				profile: {
+					assets: [{ name: 'Business data', confidentiality: 4, integrity: 4, availability: 3 }],
+					physicalAccess: 'CONTROLLED',
+					connectivity: 'PRIVATE_NETWORK',
+					operatorSkill: 'EXPERT'
+				}
+			},
+			{
+				id: 'device',
+				label: 'A device or firmware in the field',
+				hint: 'Installed where anybody can reach it, connected to the internet',
+				profile: {
+					assets: [
+						{ name: 'Device credentials and keys', confidentiality: 5, integrity: 5, availability: 3 },
+						{ name: 'Firmware', confidentiality: 2, integrity: 5, availability: 4 }
+					],
+					physicalAccess: 'OPEN',
+					connectivity: 'INTERNET',
+					operatorSkill: 'GENERAL'
+				}
 			}
 		]
 	},
@@ -209,8 +255,4 @@ export const craProfile: FrameworkProfile = {
 			snippet: '- uses: confirmate/send-results@v1\n  with:\n    product: pythonpass\n    files: sbom.cdx.json, results.sarif'
 		}
 	],
-	alwaysApplies: {
-		count: 30,
-		text: 'The risk assessment itself, handling of vulnerabilities (Annex I, part II), the obligations of manufacturers, reporting of exploited vulnerabilities and incidents, and the technical documentation with the declaration of conformity.'
-	}
 };
